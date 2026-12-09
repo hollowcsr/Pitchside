@@ -1,0 +1,313 @@
+<meta charset="utf-8">
+<title>Pitchside</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: sticky top bar with tabs, centred 760px column, league-grouped match rows that expand in place.
+   Palette: pitch-green accent on near-black (default dark), white-on-grey light theme. */
+:root{
+  --bg:#f4f5f6; --surface:#ffffff; --surface2:#eceef0; --line:#e0e3e6;
+  --fg:#14181c; --muted:#69737d; --accent:#0a8f55; --accent-ink:#ffffff;
+  --home:#0a8f55; --draw:#a3adb6; --away:#3b7bd4; --good:#0a8f55; --bad:#d4483b; --warn:#c58a14;
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1013; --surface:#181b1f; --surface2:#21252a; --line:#2a2f35;
+  --fg:#eef1f3; --muted:#8c96a0; --accent:#1fd47f; --accent-ink:#06210f;
+  --home:#1fd47f; --draw:#69737d; --away:#5b9cf0; --good:#1fd47f; --bad:#f06a5d; --warn:#e3b341; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1013; --surface:#181b1f; --surface2:#21252a; --line:#2a2f35;
+  --fg:#eef1f3; --muted:#8c96a0; --accent:#1fd47f; --accent-ink:#06210f;
+  --home:#1fd47f; --draw:#69737d; --away:#5b9cf0; --good:#1fd47f; --bad:#f06a5d; --warn:#e3b341; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:20px;min-height:52px}
+.logo{font-weight:700;font-size:18px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.logo i{width:22px;height:22px;border-radius:50%;background:var(--accent);display:inline-block;position:relative}
+.logo i::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--bg)}
+nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;min-width:0}
+nav::-webkit-scrollbar{display:none}
+nav button{padding:15px 12px;color:var(--muted);font-weight:600;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px}
+nav button[aria-current="page"]{color:var(--fg);border-bottom-color:var(--accent)}
+main{max-width:760px;margin:0 auto;padding-block:16px 48px}
+.strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none;scroll-snap-type:x proximity}
+.strip::-webkit-scrollbar{display:none}
+.day{flex:0 0 auto;scroll-snap-align:center;padding:7px 12px;border-radius:999px;background:var(--surface);color:var(--muted);font-weight:600;font-size:13px;text-align:center;line-height:1.2;border:1px solid var(--line)}
+.day small{display:block;font-size:10.5px;font-weight:500;letter-spacing:.04em;text-transform:uppercase}
+.day[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.day .fx{display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;margin-left:4px;vertical-align:middle;opacity:.7}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 12px}
+.pill{padding:5px 11px;border-radius:999px;background:var(--surface2);color:var(--muted);font-weight:600;font-size:12.5px}
+.pill[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.card{background:var(--surface);border-radius:14px;overflow:hidden;margin-bottom:12px}
+.lg{display:flex;align-items:center;gap:8px;padding:11px 14px;font-weight:700;font-size:13px;border-bottom:1px solid var(--line)}
+.lg span{color:var(--muted);font-weight:500}
+.m{border-bottom:1px solid var(--line)}
+.m:last-child{border-bottom:0}
+.row{display:grid;grid-template-columns:44px 1fr auto 1fr;align-items:center;gap:8px;width:100%;padding:11px 14px;text-align:left}
+.row:hover{background:var(--surface2)}
+.tm{display:flex;align-items:center;gap:8px;min-width:0;font-weight:600}
+.tm.r{justify-content:flex-end;text-align:right}
+.tm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.tm.dim b{color:var(--muted);font-weight:500}
+.badge{flex:0 0 auto;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:9.5px;font-weight:700;color:#fff;letter-spacing:-.02em}
+.when{color:var(--muted);font-size:12px;font-weight:600}
+.sc{min-width:64px;text-align:center;font-weight:700;font-size:15px;background:var(--surface2);border-radius:8px;padding:3px 8px}
+.sc.pre{background:none;color:var(--muted);font-weight:500;font-size:12px}
+.mini{grid-column:2/-1;display:flex;height:5px;border-radius:3px;overflow:hidden;gap:2px;margin-top:-2px}
+.mini>i{display:block;height:100%}
+.seg-h{background:var(--home)}.seg-d{background:var(--draw)}.seg-a{background:var(--away)}
+.tick{font-size:11px;font-weight:700;margin-left:4px}
+.tick.ok{color:var(--good)}.tick.no{color:var(--bad)}
+.det{padding:4px 14px 16px;background:var(--surface);display:grid;gap:16px}
+.det h4{margin:0 0 8px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.pb{display:grid;gap:7px}
+.pbrow{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:10px}
+.pbrow>span{color:var(--muted);font-size:12px;font-weight:600}
+.bar3{display:flex;height:26px;border-radius:7px;overflow:hidden;gap:2px}
+.bar3>div{display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;min-width:0}
+.bar3>.seg-d{color:var(--fg);background:var(--draw)}
+.hl{outline:2px solid var(--fg);outline-offset:-2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:560px){.two{grid-template-columns:1fr}}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border-bottom:0}.kv span:first-child{color:var(--muted)}
+.form{display:flex;gap:4px}
+.f{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff}
+.f.W{background:var(--good)}.f.D{background:var(--draw)}.f.L{background:var(--bad)}
+.sl{display:flex;flex-wrap:wrap;gap:6px}
+.sl span{background:var(--surface2);border-radius:8px;padding:4px 9px;font-weight:600}
+.sl em{font-style:normal;color:var(--muted);font-weight:500;margin-left:5px}
+.h2h{display:grid;gap:4px}
+.h2h div{display:grid;grid-template-columns:78px 1fr auto 1fr;gap:8px;color:var(--muted);font-size:12.5px}
+.h2h div b{color:var(--fg);font-weight:600;text-align:center}
+.h2h div span:nth-child(2){text-align:right}
+.note{color:var(--muted);font-size:12.5px}
+.empty{padding:36px 16px;text-align:center;color:var(--muted)}
+table{border-collapse:collapse;width:100%}
+.tw{overflow-x:auto}
+th,td{padding:9px 8px;text-align:right;white-space:nowrap}
+th{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.05em;text-transform:uppercase;border-bottom:1px solid var(--line)}
+td:nth-child(2),th:nth-child(2){text-align:left}
+td:first-child,th:first-child{text-align:center;width:36px;padding-left:14px}
+tbody tr{border-bottom:1px solid var(--line);cursor:pointer}
+tbody tr:hover{background:var(--surface2)}
+td.t{display:flex;align-items:center;gap:8px;font-weight:600;border:0}
+td.pts{font-weight:700}th:last-child,td:last-child{text-align:left}
+.zone{display:inline-block;width:3px;height:18px;border-radius:2px;margin-right:6px;vertical-align:middle;background:transparent}
+h2{font-size:20px;letter-spacing:-.02em;margin:6px 0 12px}
+h3{font-size:15px;margin:0 0 8px}
+.sec{padding:16px 14px}
+.search{width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;margin-bottom:12px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.tc{display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:12px;padding:10px 12px;text-align:left;width:100%}
+.tc b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tc small{color:var(--muted)}
+.tc .elo{margin-left:auto;font-weight:700}
+.back{color:var(--muted);font-weight:600;margin-bottom:10px;display:inline-block}
+.hero{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.hero .badge{width:52px;height:52px;font-size:17px}
+.hero h2{margin:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat{background:var(--surface);border-radius:12px;padding:12px}
+.stat small{display:block;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+.stat b{font-size:22px;letter-spacing:-.02em}
+.models td,.models th{text-align:right}
+.models td:first-child,.models th:first-child{text-align:left;padding-left:14px;width:auto}
+.models tbody tr{cursor:default}
+.best{color:var(--good);font-weight:700}
+.leg{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0;font-size:12.5px;color:var(--muted)}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+svg text{fill:var(--muted);font:11px var(--font)}
+p{margin:0 0 10px}
+.about p{max-width:62ch}
+footer{color:var(--muted);font-size:12px;padding-block:8px 24px;max-width:760px;margin:0 auto}
+#theme{margin-left:auto;padding:8px;color:var(--muted);border-radius:8px;font-size:12px;font-weight:600}
+@media(max-width:480px){.logo span{display:none}th,td{padding:9px 6px}.models td:first-child,.models th:first-child{padding-left:12px}nav button{padding:15px 9px}.row{grid-template-columns:38px 1fr auto 1fr;gap:6px;padding:11px 10px}.sc{min-width:54px}.logo{font-size:16px}.bar{gap:10px}}
+@media(prefers-reduced-motion:no-preference){.det{animation:o .18s ease-out}@keyframes o{from{opacity:0;transform:translateY(-4px)}}}
+</style>
+
+<header class="gut"><div class="bar">
+  <div class="logo"><i></i><span>Pitchside</span></div>
+  <nav id="nav" aria-label="Sections"></nav>
+  <button id="theme" aria-label="Toggle theme">Theme</button>
+</div></header>
+<main class="gut" id="app"><div class="empty">Loading predictions…</div></main>
+<footer class="gut" id="foot"></footer>
+
+<script>
+(function(){
+var D=null, S={tab:'matches',date:null,league:'all',open:null,tlg:null,team:null,q:''};
+var TABS=[['matches','Matches'],['tables','Tables'],['teams','Teams'],['models','Models'],['about','About']];
+var $=function(s){return document.querySelector(s)};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function pc(x){return Math.round(x*100)}
+function lgName(c){var l=D.leagues.filter(function(x){return x.code===c})[0];return l?l.name:c}
+function hue(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return h}
+function ini(s){var w=s.replace(/[^A-Za-z\u00C0-\u00FF ]/g,'').split(' ').filter(Boolean);return (w.length>1?w[0][0]+w[1][0]:s.slice(0,3)).toUpperCase()}
+function badge(t){return '<span class="badge" style="background:hsl('+hue(t)+' 45% 38%)">'+esc(ini(t))+'</span>'}
+function fmtDay(d,long){var x=new Date(d+'T00:00:00Z');return x.toLocaleDateString('en-GB',{weekday:long?'long':'short',day:'numeric',month:'short',timeZone:'UTC'})}
+function outcome(m){return m.hg>m.ag?0:m.hg===m.ag?1:2}
+function pick(p){return p.indexOf(Math.max.apply(null,p))}
+function bar3(p,hit){
+  var lab=['H','D','A'];
+  return '<div class="bar3">'+p.map(function(v,i){return '<div class="'+['seg-h','seg-d','seg-a'][i]+(hit===i?' hl':'')+'" style="flex:'+Math.max(v,.06)+'">'+pc(v)+'%</div>'}).join('')+'</div>'}
+function mini(p){return '<div class="mini">'+p.map(function(v,i){return '<i class="'+['seg-h','seg-d','seg-a'][i]+'" style="flex:'+v+'"></i>'}).join('')+'</div>'}
+function form(f){return '<div class="form">'+(f||[]).map(function(x){return '<span class="f '+x.r+'" title="'+esc((x.h?'vs ':'at ')+x.opp+' '+x.gf+'-'+x.ga)+'">'+x.r+'</span>'}).join('')+'</div>'}
+
+/* ---------- Matches ---------- */
+function allDays(){
+  var s={};D.results.forEach(function(r){s[r.date]=s[r.date]||{res:0,fx:0};s[r.date].res++});
+  D.fixtures.forEach(function(r){s[r.date]=s[r.date]||{res:0,fx:0};s[r.date].fx++});
+  return Object.keys(s).sort().map(function(d){return {d:d,fx:s[d].fx}})}
+function matches(){
+  var days=allDays();
+  if(!S.date){var f=D.fixtures.length?D.fixtures[0].date:null;S.date=f||(days.length?days[days.length-1].d:null)}
+  var nofx=!D.fixtures.length;
+  var h='<div class="strip" id="strip">'+days.map(function(x){var p=x.d.split('-');
+    return '<button class="day" data-d="'+x.d+'" aria-pressed="'+(x.d===S.date)+'"><small>'+fmtDay(x.d).split(' ')[0]+'</small>'+(+p[2])+' '+new Date(x.d+'T00:00:00Z').toLocaleDateString('en-GB',{month:'short',timeZone:'UTC'})+(x.fx?'<span class="fx"></span>':'')+'</button>'}).join('')+'</div>';
+  h+='<div class="pills">'+[['all','All leagues']].concat(D.leagues.map(function(l){return[l.code,l.name]})).map(function(l){return '<button class="pill" data-l="'+l[0]+'" aria-pressed="'+(S.league===l[0])+'">'+esc(l[1])+'</button>'}).join('')+'</div>';
+  var list=D.fixtures.map(function(m){m.kind='fx';return m}).concat(D.results.map(function(m){m.kind='res';return m}))
+    .filter(function(m){return m.date===S.date&&(S.league==='all'||m.league===S.league)});
+  if(!list.length) h+='<div class="card"><div class="empty">No matches for this day and league.</div></div>';
+  if(nofx) h+='<p class="note">No upcoming fixtures were available when this page was built, so only results are shown.</p>';
+  var by={};list.forEach(function(m){(by[m.league]=by[m.league]||[]).push(m)});
+  D.leagues.forEach(function(l){
+    if(!by[l.code])return;
+    h+='<section class="card"><div class="lg">'+esc(l.name)+'<span>'+esc(l.country)+'</span></div>';
+    by[l.code].forEach(function(m){
+      var id=m.kind+m.date+m.home+m.away, open=S.open===id, res=m.kind==='res';
+      var pk=pick(m.model), tk='';
+      if(res){tk=pk===outcome(m)?'<span class="tick ok" title="Model picked this result">✓</span>':'<span class="tick no" title="Model picked a different result">✗</span>'}
+      h+='<div class="m"><button class="row" data-id="'+esc(id)+'" aria-expanded="'+open+'">'
+        +'<span class="when">'+(res?'FT':esc(m.time||'TBC'))+'</span>'
+        +'<span class="tm"><b>'+esc(m.home)+'</b>'+badge(m.home)+'</span>'
+        +(res?'<span class="sc num">'+m.hg+' – '+m.ag+tk+'</span>':'<span class="sc pre num">'+pc(m.model[0])+' · '+pc(m.model[1])+' · '+pc(m.model[2])+'</span>')
+        +'<span class="tm r">'+badge(m.away)+'<b>'+esc(m.away)+'</b></span>'+mini(m.model)+'</button>';
+      if(open) h+=detail(m,res);
+      h+='</div>'});
+    h+='</section>'});
+  h+='<p class="note">Bars show the model’s home / draw / away probabilities from before kick-off. Tap a match for the details.</p>';
+  return h}
+function detail(m,res){
+  var o=res?outcome(m):-1;
+  var h='<div class="det"><div><h4>Win probability</h4><div class="pb">'
+   +'<div class="pbrow"><span>Model</span>'+bar3(m.model,o)+'</div>'
+   +(m.market?'<div class="pbrow"><span>Bookmaker</span>'+bar3(m.market,o)+'</div>':'')
+   +'<div class="pbrow"><span></span><span class="note">'+esc(m.home)+' · Draw · '+esc(m.away)+(res?' · outlined = what happened':'')+'</span></div></div></div>';
+  h+='<div class="two"><div><h4>Expected goals</h4><div class="kv"><span>'+esc(m.home)+'</span><b class="num">'+m.xg[0].toFixed(2)+'</b></div><div class="kv"><span>'+esc(m.away)+'</span><b class="num">'+m.xg[1].toFixed(2)+'</b></div>'
+   +(m.elo?'<div class="kv"><span>Elo rating</span><b class="num">'+m.elo[0]+' vs '+m.elo[1]+'</b></div>':'')+'</div>';
+  if(m.scores) h+='<div><h4>Likeliest scorelines</h4><div class="sl">'+m.scores.slice(0,5).map(function(s){return '<span class="num">'+s[0].replace('-','–')+'<em>'+(s[1]*100).toFixed(1)+'%</em></span>'}).join('')+'</div></div>';
+  else h+='<div><h4>Model pick</h4><div class="kv"><span>Predicted</span><b>'+['Home win','Draw','Away win'][pick(m.model)]+'</b></div>'+(m.market?'<div class="kv"><span>Bookmaker pick</span><b>'+['Home win','Draw','Away win'][pick(m.market)]+'</b></div>':'')+'</div>';
+  h+='</div>';
+  if(m.homeForm) h+='<div class="two"><div><h4>'+esc(m.home)+' form</h4>'+form(m.homeForm)+'</div><div><h4>'+esc(m.away)+' form</h4>'+form(m.awayForm)+'</div></div>';
+  if(m.h2h&&m.h2h.length) h+='<div><h4>Last meetings</h4><div class="h2h">'+m.h2h.map(function(x){return '<div><span>'+fmtDay(x.date)+'</span><span>'+esc(x.home)+'</span><b class="num">'+x.hg+'–'+x.ag+'</b><span style="text-align:left">'+esc(x.away)+'</span></div>'}).join('')+'</div></div>';
+  return h+'</div>'}
+
+/* ---------- Tables ---------- */
+function tables(){
+  S.tlg=S.tlg||D.leagues[0].code;
+  var h='<div class="pills">'+D.leagues.map(function(l){return '<button class="pill" data-tl="'+l.code+'" aria-pressed="'+(S.tlg===l.code)+'">'+esc(l.name)+'</button>'}).join('')+'</div>';
+  var t=D.tables[S.tlg]||[];
+  h+='<section class="card"><div class="lg">'+esc(lgName(S.tlg))+'<span>Season 20'+D.meta.season.slice(0,2)+'/'+D.meta.season.slice(2)+'</span></div><div class="tw"><table><thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th><th>Form</th></tr></thead><tbody>'
+  +t.map(function(r){return '<tr data-team="'+esc(r.team)+'"><td class="num">'+r.rank+'</td><td class="t">'+badge(r.team)+esc(r.team)+'</td><td class="num">'+r.p+'</td><td class="num">'+r.w+'</td><td class="num">'+r.d+'</td><td class="num">'+r.l+'</td><td class="num">'+(r.gd>0?'+':'')+r.gd+'</td><td class="num pts">'+r.pts+'</td><td>'+form(r.form.slice(-5))+'</td></tr>'}).join('')
+  +'</tbody></table></div></section><p class="note">Built from match results in our dataset. Teams with fewer games than the rest have played fewer matches so far this season.</p>';
+  return h}
+
+/* ---------- Teams ---------- */
+function teams(){
+  if(S.team&&D.teams[S.team]) return teamPage(S.team);
+  var q=S.q.toLowerCase();
+  var names=Object.keys(D.teams).filter(function(t){return t.toLowerCase().indexOf(q)>-1}).sort(function(a,b){return D.teams[b].elo-D.teams[a].elo});
+  var h='<input class="search" id="q" type="search" placeholder="Search teams" value="'+esc(S.q)+'" aria-label="Search teams"><div class="tgrid">'
+  +names.map(function(t){var x=D.teams[t];return '<button class="tc" data-team="'+esc(t)+'">'+badge(t)+'<span style="min-width:0"><b>'+esc(t)+'</b><small>'+esc(lgName(x.league))+'</small></span><span class="elo num">'+x.elo+'</span></button>'}).join('')+'</div>';
+  if(!names.length) h+='<div class="empty">No team matches “'+esc(S.q)+'”.</div>';
+  return h+'<p class="note" style="margin-top:12px">Number on the right is the Elo rating after the latest match.</p>'}
+function teamPage(t){
+  var x=D.teams[t], row=(D.tables[x.league]||[]).filter(function(r){return r.team===t})[0];
+  var h='<button class="back" id="back">← All teams</button><div class="hero">'+badge(t)+'<div><h2>'+esc(t)+'</h2><span class="note">'+esc(lgName(x.league))+(row?' · '+row.rank+ordinal(row.rank)+' · '+row.pts+' pts':'')+'</span></div></div>'
+  +'<div class="stats"><div class="stat"><small>Elo</small><b class="num">'+x.elo+'</b></div><div class="stat"><small>League rank</small><b class="num">#'+x.eloRank+'</b></div><div class="stat"><small>Form</small>'+form(x.form)+'</div></div>'
+  +'<section class="card"><div class="lg">Model strength<span>vs an average team in the league</span></div><div class="sec"><div class="kv"><span>Expected goals scored per game</span><b class="num">'+x.xgf.toFixed(2)+'</b></div><div class="kv"><span>Expected goals conceded per game</span><b class="num">'+x.xga.toFixed(2)+'</b></div></div></section>'
+  +'<section class="card"><div class="lg">Recent matches</div>'+x.recent.map(function(r){return '<div class="m"><div class="row" style="grid-template-columns:78px 1fr auto"><span class="when">'+fmtDay(r.date)+'</span><span class="tm">'+badge(r.opp)+'<b>'+(r.h?'vs ':'at ')+esc(r.opp)+'</b></span><span class="sc num">'+r.gf+' – '+r.ga+' <span class="f '+r.r+'" style="display:inline-grid;margin-left:6px">'+r.r+'</span></span></div></div>'}).join('')+'</section>';
+  return h}
+function ordinal(n){var s=['th','st','nd','rd'],v=n%100;return s[(v-20)%10]||s[v]||s[0]}
+
+/* ---------- Models ---------- */
+function calibSvg(c){
+  var W=320,H=320,p=46, X=function(v){return p+v*(W-p-10)}, Y=function(v){return H-p-v*(H-p-10)};
+  var g='';
+  [0,.25,.5,.75,1].forEach(function(t){g+='<line x1="'+p+'" x2="'+(W-10)+'" y1="'+Y(t)+'" y2="'+Y(t)+'" stroke="var(--line)"/><text x="'+(p-6)+'" y="'+(Y(t)+4)+'" text-anchor="end">'+pc(t)+'%</text><text x="'+X(t)+'" y="'+(H-p+16)+'" text-anchor="middle">'+pc(t)+'%</text>'});
+  g+='<line x1="'+X(0)+'" y1="'+Y(0)+'" x2="'+X(1)+'" y2="'+Y(1)+'" stroke="var(--muted)" stroke-dasharray="4 4"/>';
+  function line(pts,col){
+    var d=pts.map(function(q,i){return (i?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)}).join('');
+    return '<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2"/>'+pts.map(function(q){return '<circle cx="'+X(q[0]).toFixed(1)+'" cy="'+Y(q[1]).toFixed(1)+'" r="3.5" fill="'+col+'"/>'}).join('')}
+  g+=line(c.market,'var(--away)')+line(c.model,'var(--accent)');
+  g+='<text x="'+(W/2)+'" y="'+(H-4)+'" text-anchor="middle">Predicted probability</text><text transform="translate(11 '+(H/2)+') rotate(-90)" text-anchor="middle">How often it happened</text>';
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:380px;display:block;margin:0 auto" role="img" aria-label="Calibration chart: predicted probability against actual frequency">'+g+'</svg>'}
+function models(){
+  var M=D.models, best={};
+  ['accuracy','logLoss','rps'].forEach(function(k){var v=M.rows.map(function(r){return r[k]});best[k]=k==='accuracy'?Math.max.apply(null,v):Math.min.apply(null,v)});
+  var cell=function(r,k,d){return '<td class="num'+(r[k]===best[k]?' best':'')+'">'+(k==='accuracy'?(r[k]*100).toFixed(1)+'%':r[k].toFixed(d||4))+'</td>'};
+  var g=M.gapVsMarket, rh=M.recentHit;
+  var h='<h2>How good are the predictions?</h2><p class="note">Scored on '+M.n.toLocaleString()+' matches from seasons '+M.seasons.map(function(s){return '20'+s.slice(0,2)+'/'+s.slice(2)}).join(', ')+'. Every prediction was made before kick-off, using only earlier matches.</p>'
+  +'<section class="card"><div class="lg">Scorecard</div><div class="tw"><table class="models"><thead><tr><th>Model</th><th>Accuracy</th><th>Log loss</th><th>RPS</th></tr></thead><tbody>'
+  +M.rows.map(function(r){return '<tr><td style="font-weight:600">'+esc(r.name)+(r.name==='Elo + Poisson average'?'<small class="note" style="display:block;font-weight:500">shown on this site</small>':'')+'</td>'+cell(r,'accuracy')+cell(r,'logLoss')+cell(r,'rps')+'</tr>'}).join('')+'</tbody></table></div></section>'
+  +'<p class="note">Accuracy: share of matches where the most likely result happened (higher is better). Log loss and RPS score the probabilities themselves (lower is better).</p>'
+  +'<div class="stats" style="margin-top:12px"><div class="stat"><small>Log loss vs bookmaker</small><b class="num">'+(g.mean>0?'+':'')+g.mean.toFixed(3)+'</b><div class="note">positive = model worse; 95% range '+g.lo.toFixed(3)+' to '+g.hi.toFixed(3)+'</div></div>'
+  +'<div class="stat"><small>Last '+rh.days+' days, model</small><b class="num">'+(rh.model==null?'–':pc(rh.model)+'%')+'</b><div class="note">'+rh.n+' matches</div></div>'
+  +'<div class="stat"><small>Last '+rh.days+' days, bookmaker</small><b class="num">'+(rh.market==null?'–':pc(rh.market)+'%')+'</b><div class="note">same matches</div></div></div>'
+  +'<section class="card"><div class="lg">Calibration<span>Do 30% predictions happen 30% of the time?</span></div><div class="sec">'+calibSvg(M.calibration)
+  +'<div class="leg" style="justify-content:center"><span><i style="background:var(--accent)"></i>Our model</span><span><i style="background:var(--away)"></i>Bookmaker</span><span>Dashed = perfect</span></div></div></section>';
+  return h}
+
+/* ---------- About ---------- */
+function about(){
+  var m=D.meta;
+  return '<div class="about"><h2>About Pitchside</h2>'
+  +'<p>Pitchside is a class project (Team 29) that predicts the result of football matches in the top five European leagues: the chance of a home win, a draw and an away win, using only information available before kick-off.</p>'
+  +'<section class="card"><div class="lg">How a prediction is made</div><div class="sec"><div class="kv"><span>Elo ratings</span><b style="text-align:right">K = '+m.elo.K+', home edge '+m.elo.homeAdvantage+' points</b></div>'
+  +'<div class="kv"><span>Goal model</span><b style="text-align:right">Poisson with Dixon-Coles correction</b></div>'
+  +'<div class="kv"><span>Goal model memory</span><b style="text-align:right">half-life '+m.poisson.halfLifeDays+' days</b></div>'
+  +'<div class="kv"><span>Final probability</span><b style="text-align:right">50/50 average of the two</b></div></div></section>'
+  +'<p>Elo rates teams by their results and converts the rating gap into probabilities. The goal model estimates how many goals each team scores and concedes, then turns those into the odds of each scoreline. Averaging the two beat either model alone in our tests.</p>'
+  +'<p>The bookmaker line is the market’s probability with the bookmaker’s margin removed. It stays slightly ahead of every model we built, and the Models tab shows by how much.</p>'
+  +'<p class="note">Data: football-data.co.uk, '+m.matches.toLocaleString()+' matches. Results and fixtures up to '+fmtDay(m.asOf,true)+'. Not betting advice. Pitchside is a student project and is not affiliated with any football data provider or app.</p></div>'}
+
+/* ---------- shell ---------- */
+function render(){
+  $('#nav').innerHTML=TABS.map(function(t){return '<button data-tab="'+t[0]+'"'+(S.tab===t[0]?' aria-current="page"':'')+'>'+t[1]+'</button>'}).join('');
+  var f={matches:matches,tables:tables,teams:teams,models:models,about:about}[S.tab];
+  var y=window.scrollY; $('#app').innerHTML=f();
+  var st=$('#strip'),a=st&&st.querySelector('[aria-pressed="true"]'); if(a){st.scrollLeft=a.offsetLeft-st.clientWidth/2+a.clientWidth/2}
+  var qi=$('#q'); if(qi&&S.focusQ){qi.focus();qi.setSelectionRange(qi.value.length,qi.value.length)}
+  S.focusQ=false;
+}
+function go(tab){S.tab=tab;try{history.replaceState(null,'','#'+tab)}catch(e){location.hash=tab}window.scrollTo(0,0);render()}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('button,tr[data-team]'); if(!b)return;
+  if(b.dataset.tab){S.team=null;go(b.dataset.tab)}
+  else if(b.dataset.d){S.date=b.dataset.d;S.open=null;render()}
+  else if(b.dataset.l){S.league=b.dataset.l;render()}
+  else if(b.dataset.id){S.open=S.open===b.dataset.id?null:b.dataset.id;render()}
+  else if(b.dataset.tl){S.tlg=b.dataset.tl;render()}
+  else if(b.dataset.team){S.team=b.dataset.team;S.tab='teams';go('teams')}
+  else if(b.id==='back'){S.team=null;render()}
+  else if(b.id==='theme'){var r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark'}
+});
+document.addEventListener('input',function(e){if(e.target.id==='q'){S.q=e.target.value;S.focusQ=true;render()}});
+window.addEventListener('hashchange',function(){var t=location.hash.slice(1);if(TABS.some(function(x){return x[0]===t})&&t!==S.tab){S.tab=t;render()}});
+
+fetch('site_data.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){
+  D=d;var t=location.hash.slice(1);if(TABS.some(function(x){return x[0]===t}))S.tab=t;
+  $('#foot').textContent='Predictions generated '+d.meta.generated+' · data through '+d.meta.asOf+' · football-data.co.uk';
+  render();
+}).catch(function(e){$('#app').innerHTML='<div class="empty">Could not load site_data.json ('+esc(e.message)+').</div>'});
+})();
+</script>
