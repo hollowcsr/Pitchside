@@ -23,13 +23,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements.txt
+          
+      - run: pip install -r pitchside-live/requirements.txt 
       - name: Download new results, refit models, write site/site_data.json
-        run: python src/update.py
+        run: python pitchside-live/src/update.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: pitchside-live/site
       - id: deploy
         uses: actions/deploy-pages@v4
