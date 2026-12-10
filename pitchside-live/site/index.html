@@ -57,7 +57,7 @@ main{max-width:760px;margin:0 auto;padding-block:16px 48px}
 .tm.r{justify-content:flex-end;text-align:right}
 .tm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .tm.dim b{color:var(--muted);font-weight:500}
-.badge{flex:0 0 auto;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:9.5px;font-weight:700;color:#fff;letter-spacing:-.02em}
+.badge{flex:0 0 auto;width:28px;height:28px;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
 .when{color:var(--muted);font-size:12px;font-weight:600}
 .sc{min-width:64px;text-align:center;font-weight:700;font-size:15px;background:var(--surface2);border-radius:8px;padding:3px 8px}
 .sc.pre{background:none;color:var(--muted);font-weight:500;font-size:12px}
@@ -113,7 +113,8 @@ h3{font-size:15px;margin:0 0 8px}
 .tc .elo{margin-left:auto;font-weight:700}
 .back{color:var(--muted);font-weight:600;margin-bottom:10px;display:inline-block}
 .hero{display:flex;align-items:center;gap:14px;margin-bottom:12px}
-.hero .badge{width:52px;height:52px;font-size:17px}
+.badge.logo{width:28px;height:28px;object-fit:contain;filter:none}
+.hero .badge{width:48px;height:56px}.hero .badge.logo{width:56px;height:56px}
 .hero h2{margin:0}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .stat{background:var(--surface);border-radius:12px;padding:12px}
@@ -125,7 +126,7 @@ h3{font-size:15px;margin:0 0 8px}
 .best{color:var(--good);font-weight:700}
 .leg{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0;font-size:12.5px;color:var(--muted)}
 .leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
-svg text{fill:var(--muted);font:11px var(--font)}
+svg:not(.badge) text{fill:var(--muted);font:11px var(--font)}
 p{margin:0 0 10px}
 .about p{max-width:62ch}
 footer{color:var(--muted);font-size:12px;padding-block:8px 24px;max-width:760px;margin:0 auto}
@@ -152,7 +153,19 @@ function pc(x){return Math.round(x*100)}
 function lgName(c){var l=D.leagues.filter(function(x){return x.code===c})[0];return l?l.name:c}
 function hue(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return h}
 function ini(s){var w=s.replace(/[^A-Za-z\u00C0-\u00FF ]/g,'').split(' ').filter(Boolean);return (w.length>1?w[0][0]+w[1][0]:s.slice(0,3)).toUpperCase()}
-function badge(t){return '<span class="badge" style="background:hsl('+hue(t)+' 45% 38%)">'+esc(ini(t))+'</span>'}
+var LOGOS={};
+var COL={"Arsenal":["DB0007","FFFFFF"],"Aston Villa":["670E36","95BFE5"],"Bournemouth":["DA291C","111111"],"Brentford":["E30613","FFFFFF"],"Brighton":["0057B8","FFFFFF"],"Chelsea":["034694","DBA111"],"Coventry":["59B4E5","FFFFFF"],"Crystal Palace":["1B458F","C4122E"],"Everton":["003399","FFFFFF"],"Fulham":["FFFFFF","111111"],"Hull":["F5A12D","111111"],"Ipswich":["3A64A3","FFFFFF"],"Leeds":["FFFFFF","1D428A"],"Liverpool":["C8102E","F6EB61"],"Man City":["6CABDD","FFFFFF"],"Man United":["DA291C","FBE122"],"Newcastle":["1A1A1A","FFFFFF"],"Nott'm Forest":["DD0000","FFFFFF"],"Sunderland":["EB172B","FFFFFF"],"Tottenham":["132257","FFFFFF"],"Alaves":["0761AF","FFFFFF"],"Ath Bilbao":["EE2523","FFFFFF"],"Ath Madrid":["CB3524","272E61"],"Barcelona":["A50044","004D98"],"Betis":["0BB363","FFFFFF"],"Celta":["8AC3EE","FFFFFF"],"Elche":["05642C","FFFFFF"],"Espanol":["007FC8","FFFFFF"],"Getafe":["005999","FFFFFF"],"La Coruna":["005CA9","FFFFFF"],"Levante":["A6192E","004C97"],"Malaga":["0099D8","FFFFFF"],"Osasuna":["D91A21","0A346F"],"Real Madrid":["FFFFFF","FEBE10"],"Santander":["00A94F","FFFFFF"],"Sevilla":["FFFFFF","D71920"],"Sociedad":["0067B1","FFFFFF"],"Valencia":["FFFFFF","F18A00"],"Vallecano":["FFFFFF","E4002B"],"Villarreal":["FBE10F","005187"],"Atalanta":["1E71B8","111111"],"Bologna":["1A2F48","A21C26"],"Cagliari":["A41E35","00204E"],"Como":["0050A0","FFFFFF"],"Fiorentina":["4F2D84","FFFFFF"],"Frosinone":["F7D117","005CA9"],"Genoa":["B41B24","0B2A5B"],"Inter":["0068A8","111111"],"Juventus":["FFFFFF","111111"],"Lazio":["87D8F7","FFFFFF"],"Lecce":["F8D001","CE1126"],"Milan":["FB090B","111111"],"Monza":["E30613","FFFFFF"],"Napoli":["12A0D7","FFFFFF"],"Parma":["FFFFFF","FFD500"],"Roma":["8E1F2F","F0BC42"],"Sassuolo":["00A651","111111"],"Torino":["8A1E1B","FFFFFF"],"Udinese":["FFFFFF","111111"],"Venezia":["FF6600","00674F"],"Augsburg":["BA3733","006633"],"Bayern Munich":["DC052D","0066B2"],"Dortmund":["FDE100","111111"],"Ein Frankfurt":["E1000F","111111"],"Elversberg":["1A1A1A","FFFFFF"],"FC Koln":["ED1C24","FFFFFF"],"Freiburg":["E2001A","111111"],"Hamburg":["0A3D91","FFFFFF"],"Hoffenheim":["1961B5","FFFFFF"],"Leverkusen":["E32221","111111"],"M'gladbach":["FFFFFF","00A650"],"Mainz":["C3141E","FFFFFF"],"Paderborn":["0057A8","111111"],"RB Leipzig":["FFFFFF","DD0741"],"Schalke 04":["004D9D","FFFFFF"],"Stuttgart":["FFFFFF","E32219"],"Union Berlin":["EB1923","FFD600"],"Werder Bremen":["1D9053","FFFFFF"],"Angers":["1A1A1A","FFFFFF"],"Auxerre":["0057B8","FFFFFF"],"Brest":["E30613","FFFFFF"],"Le Havre":["5BA8E0","0B3D91"],"Le Mans":["E8112D","FFD600"],"Lens":["FFD700","C8102E"],"Lille":["E01E13","0B1F4B"],"Lorient":["F58220","111111"],"Lyon":["FFFFFF","1D3F8F"],"Marseille":["FFFFFF","2FAEE0"],"Monaco":["E4002B","FFFFFF"],"Nice":["1A1A1A","E4002B"],"Paris FC":["002A5C","FFFFFF"],"Paris SG":["004170","DA291C"],"Rennes":["E13327","111111"],"Strasbourg":["0098D8","FFFFFF"],"Toulouse":["4B2A7B","FFFFFF"],"Troyes":["0057B8","FFFFFF"]};
+function lum(h){var n=parseInt(h,16),r=n>>16,g=(n>>8)&255,b=n&255;return (0.299*r+0.587*g+0.114*b)/255}
+function badge(t){
+  if(LOGOS[t]) return '<img class="badge logo" src="'+esc(LOGOS[t])+'" alt="'+esc(t)+' logo" loading="lazy" onerror="this.replaceWith(shield(this.alt.slice(0,-5)))">';
+  return shieldHtml(t)}
+function shield(t){var d=document.createElement('span');d.innerHTML=shieldHtml(t);return d.firstChild}
+function shieldHtml(t){
+  var c=COL[t], f, k;
+  if(c){f='#'+c[0];k='#'+c[1]}else{f='hsl('+hue(t)+' 45% 38%)';k='rgba(255,255,255,.55)'}
+  var dark=c?lum(c[0])<0.6:true, tx=dark?'#fff':'#14181c', st=c&&c[0]==='FFFFFF'?'#'+c[1]:k;
+  var i=ini(t), fs=i.length>2?8.5:10;
+  return '<svg class="badge" viewBox="0 0 24 28" role="img" aria-label="'+esc(t)+' badge"><path d="M2 2h20v12.5c0 6.2-4.6 9.8-10 11.5C6.6 24.300 2 20.700 2 14.500z" fill="'+f+'" stroke="'+st+'" stroke-width="2" stroke-linejoin="round"/><text x="12" y="'+(i.length>2?15.6:16)+'" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="700" font-size="'+fs+'" letter-spacing="-.3" style="fill:'+tx+'">'+esc(i)+'</text></svg>'}
 function fmtDay(d,long){var x=new Date(d+'T00:00:00Z');return x.toLocaleDateString('en-GB',{weekday:long?'long':'short',day:'numeric',month:'short',timeZone:'UTC'})}
 function outcome(m){return m.hg>m.ag?0:m.hg===m.ag?1:2}
 function pick(p){return p.indexOf(Math.max.apply(null,p))}
@@ -202,8 +215,7 @@ function detail(m,res){
    +'<div class="pbrow"><span>Model</span>'+bar3(m.model,o)+'</div>'
    +(m.market?'<div class="pbrow"><span>Bookmaker</span>'+bar3(m.market,o)+'</div>':'')
    +'<div class="pbrow"><span></span><span class="note">'+esc(m.home)+' · Draw · '+esc(m.away)+(res?' · outlined = what happened':'')+'</span></div></div></div>';
-  h+='<div class="two"><div><h4>Expected goals</h4><div class="kv"><span>'+esc(m.home)+'</span><b class="num">'+m.xg[0].toFixed(2)+'</b></div><div class="kv"><span>'+esc(m.away)+'</span><b class="num">'+m.xg[1].toFixed(2)+'</b></div>'
-   +(m.elo?'<div class="kv"><span>Elo rating</span><b class="num">'+m.elo[0]+' vs '+m.elo[1]+'</b></div>':'')+'</div>';
+  h+='<div class="two">'+(m.elo?'<div><h4>Team rating</h4><div class="kv"><span>'+esc(m.home)+'</span><b class="num">'+m.elo[0]+'</b></div><div class="kv"><span>'+esc(m.away)+'</span><b class="num">'+m.elo[1]+'</b></div><div class="kv"><span class="note">Elo, before kick-off</span><span></span></div></div>':'');
   if(m.scores) h+='<div><h4>Likeliest scorelines</h4><div class="sl">'+m.scores.slice(0,5).map(function(s){return '<span class="num">'+s[0].replace('-','–')+'<em>'+(s[1]*100).toFixed(1)+'%</em></span>'}).join('')+'</div></div>';
   else h+='<div><h4>Model pick</h4><div class="kv"><span>Predicted</span><b>'+['Home win','Draw','Away win'][pick(m.model)]+'</b></div>'+(m.market?'<div class="kv"><span>Bookmaker pick</span><b>'+['Home win','Draw','Away win'][pick(m.market)]+'</b></div>':'')+'</div>';
   h+='</div>';
@@ -234,7 +246,6 @@ function teamPage(t){
   var x=D.teams[t], row=(D.tables[x.league]||[]).filter(function(r){return r.team===t})[0];
   var h='<button class="back" id="back">← All teams</button><div class="hero">'+badge(t)+'<div><h2>'+esc(t)+'</h2><span class="note">'+esc(lgName(x.league))+(row?' · '+row.rank+ordinal(row.rank)+' · '+row.pts+' pts':'')+'</span></div></div>'
   +'<div class="stats"><div class="stat"><small>Elo</small><b class="num">'+x.elo+'</b></div><div class="stat"><small>League rank</small><b class="num">#'+x.eloRank+'</b></div><div class="stat"><small>Form</small>'+form(x.form)+'</div></div>'
-  +'<section class="card"><div class="lg">Model strength<span>vs an average team in the league</span></div><div class="sec"><div class="kv"><span>Expected goals scored per game</span><b class="num">'+x.xgf.toFixed(2)+'</b></div><div class="kv"><span>Expected goals conceded per game</span><b class="num">'+x.xga.toFixed(2)+'</b></div></div></section>'
   +'<section class="card"><div class="lg">Recent matches</div>'+x.recent.map(function(r){return '<div class="m"><div class="row" style="grid-template-columns:78px 1fr auto"><span class="when">'+fmtDay(r.date)+'</span><span class="tm">'+badge(r.opp)+'<b>'+(r.h?'vs ':'at ')+esc(r.opp)+'</b></span><span class="sc num">'+r.gf+' – '+r.ga+' <span class="f '+r.r+'" style="display:inline-grid;margin-left:6px">'+r.r+'</span></span></div></div>'}).join('')+'</section>';
   return h}
 function ordinal(n){var s=['th','st','nd','rd'],v=n%100;return s[(v-20)%10]||s[v]||s[0]}
@@ -304,7 +315,7 @@ document.addEventListener('click',function(e){
 document.addEventListener('input',function(e){if(e.target.id==='q'){S.q=e.target.value;S.focusQ=true;render()}});
 window.addEventListener('hashchange',function(){var t=location.hash.slice(1);if(TABS.some(function(x){return x[0]===t})&&t!==S.tab){S.tab=t;render()}});
 
-fetch('site_data.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){
+fetch('logos.json').then(function(r){return r.ok?r.json():{}}).catch(function(){return {}}).then(function(l){LOGOS=l||{};return fetch('site_data.json')}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){
   D=d;var t=location.hash.slice(1);if(TABS.some(function(x){return x[0]===t}))S.tab=t;
   $('#foot').textContent='Predictions generated '+d.meta.generated+' · data through '+d.meta.asOf+' · football-data.co.uk';
   render();
