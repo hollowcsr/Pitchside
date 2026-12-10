@@ -28,4 +28,7 @@ if not offline:
 
 subprocess.run([sys.executable, os.path.join(SRC, "export_site_data.py")], check=True)
 shutil.copy("site_data.json", os.path.join(ROOT, "site", "site_data.json"))
+
+if "--no-logos" not in sys.argv:        # optional: club logos from Kaggle, never fails the build
+    subprocess.run([sys.executable, os.path.join(SRC, "fetch_logos.py")], check=False)
 print("site/site_data.json updated")
