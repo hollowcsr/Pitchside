@@ -181,8 +181,21 @@ def main():
     test = seasons.isin(el.TEST_SEASONS).values
     y = y_all[test]
     P = {"Bookmaker (market)": p_market[test], "Elo + Poisson average": p_model[test],
-         "Poisson": p_pois[test], "Elo": p_elo[test],
-         "Base rates": np.tile(y_all[~test].mean(axis=0), (int(test.sum()), 1))}
+         "Poisson": p_pois[test], "Elo": p_elo[test]}
+    try:                                    # logistic regression + gradient boosting (ml_models.py)
+        import ml_models as ml
+        print("Tuning logistic regression and gradient boosting ...")
+        Xf = ml.build_features(df)
+        cols_ml = ml.columns(Xf)
+        best_C = ml.tune(ml.make_lr, ml.LR_GRID, Xf, y_idx, seasons, cols_ml)
+        best_gb = ml.tune(ml.make_gb, ml.GB_GRID, Xf, y_idx, seasons, cols_ml)
+        print(f"  chosen: logistic regression C={best_C}, gradient boosting {best_gb}")
+        P["Logistic regression"] = ml.walk_forward(ml.make_lr, best_C, Xf, y_idx, seasons, cols_ml)[test]
+        P["Gradient boosting"] = ml.walk_forward(ml.make_gb, best_gb, Xf, y_idx, seasons, cols_ml)[test]
+    except Exception:
+        import traceback; traceback.print_exc()
+        print("Logistic regression / gradient boosting skipped; the scorecard shows the other models.")
+    P["Base rates"] = np.tile(y_all[~test].mean(axis=0), (int(test.sum()), 1))
     rows = []
     for name, p in P.items():
         s = sb.score(name, p, y)
