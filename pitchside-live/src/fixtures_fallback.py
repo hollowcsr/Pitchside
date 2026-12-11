@@ -3,8 +3,9 @@
 Used when football-data.co.uk's fixtures.csv has no (or few) top-5 matches. Matches from
 football-data.co.uk keep their bookmaker odds; these extra ones show the model only.
 """
-import difflib, json, urllib.request
-from datetime import datetime, timedelta
+import difflib, json, os, urllib.request
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 
@@ -18,6 +19,7 @@ EXTRA = {  # openfootball spelling -> football-data.co.uk name
     "Racing Club de Lens": "Lens", "Rayo Vallecano de Madrid": "Vallecano", "Real Betis Balompié": "Betis",
     "Stade Rennais FC 1901": "Rennes",
 }
+API_CODES = {"E0": "PL", "SP1": "PD", "D1": "BL1", "I1": "SA", "F1": "FL1"}   # football-data.org competitions
 UK_OFFSET = {"E0": 0, "SP1": 1, "D1": 1, "I1": 1, "F1": 1}      # hours ahead of UK time
 
 
@@ -81,3 +83,54 @@ def load(today, days, known_teams, season=None):
     if unmatched:
         print("  fallback: names not matched to the training data (rated as average teams):", sorted(unmatched))
     return pd.DataFrame(rows)
+
+
+def load_api(today, days, known_teams, key):
+    """Live, accurate fixtures from football-data.org (free key). Returns a DataFrame like load()."""
+    res, rows, unmatched = resolver(set(known_teams)), [], set()
+    uk = ZoneInfo("Europe/London")
+    d0, d1 = today.strftime("%Y-%m-%d"), (today + timedelta(days=days)).strftime("%Y-%m-%d")
+    for div, code in API_CODES.items():
+        url = f"https://api.football-data.org/v4/competitions/{code}/matches?dateFrom={d0}&dateTo={d1}"
+        try:
+            req = urllib.request.Request(url, headers={"X-Auth-Token": key})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                data = json.load(r)
+        except Exception as e:
+            print(f"  api: could not read {code} ({e})")
+            continue
+        for m in data.get("matches", []):
+            if m.get("status") in ("FINISHED", "CANCELLED", "AWARDED"):
+                continue
+            try:
+                dt = datetime.fromisoformat(m["utcDate"].replace("Z", "+00:00")).astimezone(uk)
+            except Exception:
+                continue
+            names = []
+            for side in ("homeTeam", "awayTeam"):
+                t = m.get(side) or {}
+                raw = t.get("name") or t.get("shortName") or ""
+                short = res(raw) or (res(t.get("shortName") or "") if t.get("shortName") else None)
+                if short is None:
+                    unmatched.add(raw)
+                    short = raw
+                names.append(short)
+            rows.append(dict(Div=div, Date=dt.strftime("%d/%m/%Y"), Time=dt.strftime("%H:%M"),
+                             HomeTeam=names[0], AwayTeam=names[1]))
+    if unmatched:
+        print("  api: names not matched to the training data (rated as average teams):", sorted(unmatched))
+    return pd.DataFrame(rows)
+
+
+def load_best(today, days, known_teams):
+    """(DataFrame, provisional). Uses the football-data.org API when FOOTBALL_DATA_API_KEY is set."""
+    key = os.environ.get("FOOTBALL_DATA_API_KEY", "").strip()
+    if key:
+        df = load_api(today, days, known_teams, key)
+        if len(df):
+            print(f"  fixtures: {len(df)} matches from the football-data.org API")
+            return df, False
+        print("  fixtures: the API returned nothing; using the season schedule instead")
+    else:
+        print("  fixtures: no FOOTBALL_DATA_API_KEY set; using the season schedule (dates may be out of date)")
+    return load(today, days, known_teams), True

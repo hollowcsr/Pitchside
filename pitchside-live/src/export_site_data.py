@@ -231,11 +231,12 @@ def main():
         try:
             import fixtures_fallback as ffb
             today0 = pd.Timestamp.now(tz="UTC").tz_localize(None).normalize().to_pydatetime()
-            extra = ffb.load(today0, FIXTURE_DAYS, list(tix))
+            extra, provisional = ffb.load_best(today0, FIXTURE_DAYS, list(tix))
             if len(extra):
                 have = {(str(h).strip(), str(a).strip()) for h, a in zip(fx["HomeTeam"], fx["AwayTeam"])}
                 extra = extra[[(h, a) not in have for h, a in zip(extra["HomeTeam"], extra["AwayTeam"])]]
                 print(f"  backup schedule adds {len(extra)} matches without bookmaker odds")
+                extra["provisional"] = provisional
                 fx = pd.concat([fx, extra], ignore_index=True)
         except Exception as e:
             print(f"  backup schedule unavailable ({e})")
@@ -277,6 +278,7 @@ def main():
                 date=f["date"].strftime("%Y-%m-%d"),
                 time=str(f["Time"]) if "Time" in fx.columns and pd.notna(f.get("Time")) else None,
                 league=lg, home=h, away=a, model=probs_list(pmod), market=market,
+                provisional=bool(f.get("provisional") is True),
                 odds=([round(float(f['oddsH']),2), round(float(f['oddsD']),2), round(float(f['oddsA']),2)] if market else None),
                 xg=[r4(lam_h), r4(lam_a)], scores=scoreline_top(lam_h, lam_a, best["rho"]),
                 elo=[int(round(eh)), int(round(ea))],
