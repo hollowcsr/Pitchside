@@ -38,6 +38,21 @@ RECENT_DAYS = 21          # results shown on the site
 K_GD = 20               # K for goal-difference Elo (each update is scaled by 1+ln(1+|GD|))
 FIXTURE_DAYS = 10         # how far ahead fixtures are shown
 FORM_N = 5
+SITE_TZ = "America/Chicago"   # kick-off times are shown in Houston time
+
+
+def local_dt(day, hhmm):
+    """football-data.co.uk times are UK time; return (date, time) in Houston time."""
+    from zoneinfo import ZoneInfo
+    d = pd.Timestamp(day).strftime("%Y-%m-%d")
+    if hhmm is None or (isinstance(hhmm, float) and np.isnan(hhmm)) or not str(hhmm).strip() or str(hhmm) == "nan":
+        return d, None
+    try:
+        t = datetime.strptime(f"{d} {str(hhmm).strip()[:5]}", "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo("Europe/London"))
+        t = t.astimezone(ZoneInfo(SITE_TZ))
+        return t.strftime("%Y-%m-%d"), t.strftime("%H:%M")
+    except Exception:
+        return d, str(hhmm)
 
 
 def r4(x):
@@ -275,8 +290,8 @@ def main():
                     [dict(oddsH=f["oddsH"], oddsD=f["oddsD"], oddsA=f["oddsA"])]))[0])
             pair = frozenset((h, a))
             fixtures.append(dict(
-                date=f["date"].strftime("%Y-%m-%d"),
-                time=str(f["Time"]) if "Time" in fx.columns and pd.notna(f.get("Time")) else None,
+                date=local_dt(f["date"], f.get("Time"))[0],
+                time=local_dt(f["date"], f.get("Time"))[1],
                 league=lg, home=h, away=a, model=probs_list(pmod), market=market,
                 provisional=bool(f.get("provisional") is True),
                 odds=([round(float(f['oddsH']),2), round(float(f['oddsD']),2), round(float(f['oddsA']),2)] if market else None),
@@ -306,7 +321,7 @@ def main():
         meta=dict(asOf=as_of.strftime("%Y-%m-%d"), generated=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
                   matches=n, season=current_season, recentDays=RECENT_DAYS,
                   poisson=dict(halfLifeDays=best["hl"], ridge=best["ridge"], rho=best["rho"]),
-                  elo=dict(K=pm.K_STD, homeAdvantage=pm.HA_STD), fixturesTimezone="Europe/London"),
+                  elo=dict(K=pm.K_STD, homeAdvantage=pm.HA_STD), fixturesTimezone="America/Chicago"),
         leagues=[dict(code=c, name=v[0], country=v[1]) for c, v in LEAGUE_NAMES.items()
                  if c in set(df["league"])],
         fixtures=fixtures, results=results, tables=tables, teams=teams, models=models)

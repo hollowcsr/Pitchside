@@ -62,18 +62,29 @@ def collect(path):
     return files
 
 
-def match(team, files):
-    cands = [norm(team)] + [norm(a) for a in ALIASES.get(team, [])]
-    for c in cands:
+def exact(team, files):
+    """Exact name or alias match only (returns the file key and path)."""
+    for c in [norm(team)] + [norm(a) for a in ALIASES.get(team, [])]:
         if c in files:
-            return files[c]
-    keys = list(files)
-    for c in cands:                                    # whole-word containment, either direction
+            return c, files[c]
+    return None, None
+
+
+def loose(team, files, claimed=()):
+    """Whole-word containment, then close spelling. Never takes a file another team matched exactly."""
+    cands = [norm(team)] + [norm(a) for a in ALIASES.get(team, [])]
+    keys = [k for k in files if k not in claimed]
+    for c in cands:
         for k in keys:
             if c and (f" {c} " in f" {k} " or f" {k} " in f" {c} ") and min(len(c), len(k)) >= 4:
                 return files[k]
     best = max(((difflib.SequenceMatcher(None, c, k).ratio(), k) for c in cands for k in keys), default=(0, None))
     return files[best[1]] if best[0] >= 0.86 else None
+
+
+def match(team, files, claimed=()):
+    k, path = exact(team, files)
+    return path or loose(team, files, claimed)
 
 
 def main():
@@ -97,8 +108,14 @@ def main():
     shutil.rmtree(out_dir, ignore_errors=True)
     os.makedirs(out_dir)
     mapping, missing = {}, []
+    claimed = set()                    # files that some team matched by exact name; loose matches can't reuse them
     for t in teams:
-        src = (match(t, extra) if extra else None) or match(t, files)
+        for pool in (extra, files):
+            k, _ = exact(t, pool) if pool else (None, None)
+            if k:
+                claimed.add(k)
+    for t in teams:
+        src = (match(t, extra, claimed) if extra else None) or match(t, files, claimed)
         if not src:
             missing.append(t)
             continue
