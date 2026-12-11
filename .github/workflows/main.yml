@@ -26,6 +26,8 @@ jobs:
           
       - run: pip install -r pitchside-live/requirements.txt 
       - name: Download new results, refit models, write site/site_data.json
+        env:
+          FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
         run: python pitchside-live/src/update.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
