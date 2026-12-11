@@ -131,7 +131,7 @@ def main():
     print(f"{n} matches, latest {as_of.date()}, current season {current_season}")
 
     # ---- Elo: pre-match gaps, probabilities, and the current ratings
-    gap, ratings = el.run_elo(df, K=K_GD, HA=pm.HA_STD, gd=True)   # goal-difference Elo
+    gap, ratings = el.run_elo(df, K=pm.K_STD, HA=pm.HA_STD)   # standard Elo (goal-difference version tested, no clear gain)
     tune_mask = seasons.isin(el.TUNE_SEASONS).values
     s_std, c_std, _ = el.fit_draw_model(gap[tune_mask], y_all[tune_mask])
     p_elo = el.probs_from_gap(gap, s_std, c_std)
@@ -285,7 +285,7 @@ def main():
         meta=dict(asOf=as_of.strftime("%Y-%m-%d"), generated=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
                   matches=n, season=current_season, recentDays=RECENT_DAYS,
                   poisson=dict(halfLifeDays=best["hl"], ridge=best["ridge"], rho=best["rho"]),
-                  elo=dict(K=K_GD, homeAdvantage=pm.HA_STD, goalDifference=True), fixturesTimezone="Europe/London"),
+                  elo=dict(K=pm.K_STD, homeAdvantage=pm.HA_STD), fixturesTimezone="Europe/London"),
         leagues=[dict(code=c, name=v[0], country=v[1]) for c, v in LEAGUE_NAMES.items()
                  if c in set(df["league"])],
         fixtures=fixtures, results=results, tables=tables, teams=teams, models=models)
