@@ -257,10 +257,20 @@ function teams(){
   +names.map(function(t){var x=D.teams[t];return '<button class="tc" data-team="'+esc(t)+'">'+badge(t)+'<span style="min-width:0"><b>'+esc(t)+'</b><small>'+esc(lgName(x.league))+'</small></span><span class="elo num">'+x.elo+'</span></button>'}).join('')+'</div>';
   if(!names.length) h+='<div class="empty">No team matches “'+esc(S.q)+'”.</div>';
   return h+'<p class="note" style="margin-top:12px">Number on the right is the Elo rating after the latest match.</p>'}
+function upcomingFor(t){
+  var list=D.fixtures.filter(function(m){return m.home===t||m.away===t}).sort(function(a,b){return (a.date+(a.time||'')).localeCompare(b.date+(b.time||''))});
+  var h='<section class="card"><div class="lg">Upcoming matches</div>';
+  if(!list.length) return h+'<div class="empty">No upcoming matches listed yet. They appear here once the schedule is published.</div></section>';
+  list.forEach(function(m){
+    var home=m.home===t, opp=home?m.away:m.home;
+    h+='<div class="m"><div class="row" style="grid-template-columns:78px 1fr auto"><span class="when">'+fmtDay(m.date)+'<small style="display:block">'+esc(m.time||'TBC')+'</small></span>'
+      +'<span class="tm">'+badge(opp)+'<b>'+(home?'vs ':'at ')+esc(opp)+'</b></span><span class="note">'+esc(lgName(m.league))+'</span></div>'+oxPanel(m)+'</div>'});
+  return h+'</section>'}
 function teamPage(t){
   var x=D.teams[t], row=(D.tables[x.league]||[]).filter(function(r){return r.team===t})[0];
   var h='<button class="back" id="back">← All teams</button><div class="hero">'+badge(t)+'<div><h2>'+esc(t)+'</h2><span class="note">'+esc(lgName(x.league))+(row?' · '+row.rank+ordinal(row.rank)+' · '+row.pts+' pts':'')+'</span></div></div>'
   +'<div class="stats"><div class="stat"><small>Elo</small><b class="num">'+x.elo+'</b></div><div class="stat"><small>League rank</small><b class="num">#'+x.eloRank+'</b></div><div class="stat"><small>Form</small>'+form(x.form)+'</div></div>'
+  +upcomingFor(t)
   +'<section class="card"><div class="lg">Recent matches</div>'+x.recent.map(function(r){return '<div class="m"><div class="row" style="grid-template-columns:78px 1fr auto"><span class="when">'+fmtDay(r.date)+'</span><span class="tm">'+badge(r.opp)+'<b>'+(r.h?'vs ':'at ')+esc(r.opp)+'</b></span><span class="sc num">'+r.gf+' – '+r.ga+' <span class="f '+r.r+'" style="display:inline-grid;margin-left:6px">'+r.r+'</span></span></div></div>'}).join('')+'</section>';
   return h}
 function ordinal(n){var s=['th','st','nd','rd'],v=n%100;return s[(v-20)%10]||s[v]||s[0]}
