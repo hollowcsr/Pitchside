@@ -196,6 +196,7 @@ function matches(){
   var list=D.fixtures.map(function(m){m.kind='fx';return m}).concat(D.results.map(function(m){m.kind='res';return m}))
     .filter(function(m){return m.date===S.date&&(S.league==='all'||m.league===S.league)});
   if(!list.length) h+='<div class="card"><div class="empty">No matches for this day and league.</div></div>';
+  if(list.some(function(m){return m.provisional})) h+='<p class="note">Matches marked "vs" without bookmaker odds use the published season schedule. Their dates and kick-off times can change (TV moves), so check the club or league for the final time.</p>';
   if(nofx) h+='<p class="note">No upcoming fixtures were published when this page was built, so only results are shown. They appear automatically on the next update once football-data.co.uk lists them.</p>';
   var by={};list.forEach(function(m){(by[m.league]=by[m.league]||[]).push(m)});
   D.leagues.forEach(function(l){
