@@ -61,6 +61,12 @@ main{max-width:760px;margin:0 auto;padding-block:16px 48px}
 .when{color:var(--muted);font-size:12px;font-weight:600}
 .sc{min-width:64px;text-align:center;font-weight:700;font-size:15px;background:var(--surface2);border-radius:8px;padding:3px 8px}
 .sc.pre{background:none;color:var(--muted);font-weight:500;font-size:12px}
+.ox{display:grid;grid-template-columns:78px repeat(3,1fr);gap:2px 6px;padding:0 14px 11px 58px;font-size:12px;color:var(--muted);text-align:center}
+.ox b{font-weight:600;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.ox .l{text-align:left;font-weight:600;color:var(--muted)}
+.ox .num{color:var(--fg);font-weight:600}.ox .top{color:var(--accent)}
+.ox .nomk{grid-column:2/-1;text-align:left}
+@media(max-width:480px){.ox{padding-left:10px;grid-template-columns:70px repeat(3,1fr)}}
 .mini{grid-column:2/-1;display:flex;height:5px;border-radius:3px;overflow:hidden;gap:2px;margin-top:-2px}
 .mini>i{display:block;height:100%}
 .seg-h{background:var(--home)}.seg-d{background:var(--draw)}.seg-a{background:var(--away)}
@@ -190,7 +196,7 @@ function matches(){
   var list=D.fixtures.map(function(m){m.kind='fx';return m}).concat(D.results.map(function(m){m.kind='res';return m}))
     .filter(function(m){return m.date===S.date&&(S.league==='all'||m.league===S.league)});
   if(!list.length) h+='<div class="card"><div class="empty">No matches for this day and league.</div></div>';
-  if(nofx) h+='<p class="note">No upcoming fixtures were available when this page was built, so only results are shown.</p>';
+  if(nofx) h+='<p class="note">No upcoming fixtures were published when this page was built, so only results are shown. They appear automatically on the next update once football-data.co.uk lists them.</p>';
   var by={};list.forEach(function(m){(by[m.league]=by[m.league]||[]).push(m)});
   D.leagues.forEach(function(l){
     if(!by[l.code])return;
@@ -202,13 +208,21 @@ function matches(){
       h+='<div class="m"><button class="row" data-id="'+esc(id)+'" aria-expanded="'+open+'">'
         +'<span class="when">'+(res?'FT':esc(m.time||'TBC'))+'</span>'
         +'<span class="tm"><b>'+esc(m.home)+'</b>'+badge(m.home)+'</span>'
-        +(res?'<span class="sc num">'+m.hg+' – '+m.ag+tk+'</span>':'<span class="sc pre num">'+pc(m.model[0])+' · '+pc(m.model[1])+' · '+pc(m.model[2])+'</span>')
-        +'<span class="tm r">'+badge(m.away)+'<b>'+esc(m.away)+'</b></span>'+mini(m.model)+'</button>';
+        +(res?'<span class="sc num">'+m.hg+' – '+m.ag+tk+'</span>':'<span class="sc pre num">vs</span>')
+        +'<span class="tm r">'+badge(m.away)+'<b>'+esc(m.away)+'</b></span>'+mini(m.model)+'</button>'+(res?'':oxPanel(m));
       if(open) h+=detail(m,res);
       h+='</div>'});
     h+='</section>'});
   h+='<p class="note">Bars show the model’s home / draw / away probabilities from before kick-off. Tap a match for the details.</p>';
   return h}
+function oxPanel(m){
+  var pm=pick(m.model),mk=m.market,pk=mk?pick(mk):-1;
+  var r='<div class="ox"><span></span><b>Home</b><b>Draw</b><b>Away</b>'
+   +'<span class="l">Model</span>'+m.model.map(function(v,i){return '<span class="num'+(i===pm?' top':'')+'">'+pc(v)+'%</span>'}).join('');
+  if(mk){r+='<span class="l">Bookmaker</span>'+mk.map(function(v,i){return '<span class="num'+(i===pk?' top':'')+'">'+pc(v)+'%</span>'}).join('')
+   +'<span class="l">Odds</span>'+(m.odds||[]).map(function(v){return '<span>'+v.toFixed(2)+'</span>'}).join('')}
+  else r+='<span class="l">Bookmaker</span><span class="nomk">Odds not published yet</span>';
+  return r+'</div>'}
 function detail(m,res){
   var o=res?outcome(m):-1;
   var h='<div class="det"><div><h4>Win probability</h4><div class="pb">'
