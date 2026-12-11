@@ -36,7 +36,7 @@ LEAGUE_NAMES = {"E0": ("Premier League", "England"), "SP1": ("La Liga", "Spain")
                 "F1": ("Ligue 1", "France")}
 RECENT_DAYS = 21          # results shown on the site
 K_GD = 20               # K for goal-difference Elo (each update is scaled by 1+ln(1+|GD|))
-FIXTURE_DAYS = 21         # how far ahead fixtures are shown
+FIXTURE_DAYS = 10         # how far ahead fixtures are shown
 FORM_N = 5
 
 
@@ -214,7 +214,11 @@ def main():
     # ---- upcoming fixtures
     fixtures = []
     try:
-        fx = pd.read_csv(args.fixtures, encoding="latin-1", on_bad_lines="skip")
+        try:
+            fx = pd.read_csv(args.fixtures, encoding="latin-1", on_bad_lines="skip")
+        except Exception as e:
+            print(f"Could not read {args.fixtures} ({e}); trying the backup schedule only")
+            fx = pd.DataFrame(columns=["Div", "Date", "Time", "HomeTeam", "AwayTeam", "B365H", "B365D", "B365A"])
         print(f"Fixtures file: {len(fx)} rows")
         fx.columns = [str(c).replace("\ufeff", "").replace("ï»¿", "").strip() for c in fx.columns]
         if "Div" not in fx.columns:
@@ -223,6 +227,18 @@ def main():
                 fx = fx.rename(columns={alt[0]: "Div"})
         print("  fixture columns:", list(fx.columns)[:10])
         fx = fx[fx["Div"].isin(LEAGUE_NAMES)].dropna(subset=["HomeTeam", "AwayTeam"]).copy()
+        # Backup schedule (no odds) for matches football-data.co.uk has not listed yet
+        try:
+            import fixtures_fallback as ffb
+            today0 = pd.Timestamp.now(tz="UTC").tz_localize(None).normalize().to_pydatetime()
+            extra = ffb.load(today0, FIXTURE_DAYS, list(tix))
+            if len(extra):
+                have = {(str(h).strip(), str(a).strip()) for h, a in zip(fx["HomeTeam"], fx["AwayTeam"])}
+                extra = extra[[(h, a) not in have for h, a in zip(extra["HomeTeam"], extra["AwayTeam"])]]
+                print(f"  backup schedule adds {len(extra)} matches without bookmaker odds")
+                fx = pd.concat([fx, extra], ignore_index=True)
+        except Exception as e:
+            print(f"  backup schedule unavailable ({e})")
         fx["date"] = pd.to_datetime(fx["Date"], dayfirst=True, errors="coerce")
         fx = fx.dropna(subset=["date"])
         print(f"  {len(fx)} fixtures in the top-5 leagues with a valid date; latest result is {as_of.date()}")
@@ -237,6 +253,9 @@ def main():
         fx[["oddsH", "oddsD", "oddsA"]] = odds.values
         for _, f in fx.iterrows():
             lg, h, a = f["Div"], str(f["HomeTeam"]).strip(), str(f["AwayTeam"]).strip()
+            if lg not in lix:
+                print(f"  skipping {h} v {a}: no training data for league {lg}")
+                continue
             for t in (h, a):
                 if t not in tix:
                     print(f"  note: {t} is not in the training data; rated as an average team")
