@@ -35,7 +35,7 @@ LEAGUE_NAMES = {"E0": ("Premier League", "England"), "SP1": ("La Liga", "Spain")
                 "I1": ("Serie A", "Italy"), "D1": ("Bundesliga", "Germany"),
                 "F1": ("Ligue 1", "France")}
 RECENT_DAYS = 21          # results shown on the site
-FIXTURE_DAYS = 14         # how far ahead fixtures are shown
+FIXTURE_DAYS = 21         # how far ahead fixtures are shown
 FORM_N = 5
 
 
@@ -219,6 +219,7 @@ def main():
         fx["date"] = pd.to_datetime(fx["Date"], dayfirst=True, errors="coerce")
         fx = fx.dropna(subset=["date"])
         print(f"  {len(fx)} fixtures in the top-5 leagues with a valid date; latest result is {as_of.date()}")
+        if len(fx)==0: print("  WARNING: fixtures.csv has no top-5 rows. Columns:", list(pd.read_csv(args.fixtures, encoding="latin-1", on_bad_lines="skip", nrows=1).columns)[:12])
         fx = fx[fx["date"] > as_of - pd.Timedelta(days=1)]
         if len(fx):
             fx = fx[fx["date"] <= fx["date"].min() + pd.Timedelta(days=FIXTURE_DAYS)]
@@ -248,6 +249,7 @@ def main():
                 date=f["date"].strftime("%Y-%m-%d"),
                 time=str(f["Time"]) if "Time" in fx.columns and pd.notna(f.get("Time")) else None,
                 league=lg, home=h, away=a, model=probs_list(pmod), market=market,
+                odds=([round(float(f['oddsH']),2), round(float(f['oddsD']),2), round(float(f['oddsA']),2)] if market else None),
                 xg=[r4(lam_h), r4(lam_a)], scores=scoreline_top(lam_h, lam_a, best["rho"]),
                 elo=[int(round(eh)), int(round(ea))],
                 homeForm=hist.get(h, [])[-FORM_N:], awayForm=hist.get(a, [])[-FORM_N:],
