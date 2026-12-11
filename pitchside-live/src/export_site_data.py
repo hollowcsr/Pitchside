@@ -35,6 +35,7 @@ LEAGUE_NAMES = {"E0": ("Premier League", "England"), "SP1": ("La Liga", "Spain")
                 "I1": ("Serie A", "Italy"), "D1": ("Bundesliga", "Germany"),
                 "F1": ("Ligue 1", "France")}
 RECENT_DAYS = 21          # results shown on the site
+K_GD = 20               # K for goal-difference Elo (each update is scaled by 1+ln(1+|GD|))
 FIXTURE_DAYS = 21         # how far ahead fixtures are shown
 FORM_N = 5
 
@@ -130,7 +131,7 @@ def main():
     print(f"{n} matches, latest {as_of.date()}, current season {current_season}")
 
     # ---- Elo: pre-match gaps, probabilities, and the current ratings
-    gap, ratings = el.run_elo(df, K=pm.K_STD, HA=pm.HA_STD)
+    gap, ratings = el.run_elo(df, K=K_GD, HA=pm.HA_STD, gd=True)   # goal-difference Elo
     tune_mask = seasons.isin(el.TUNE_SEASONS).values
     s_std, c_std, _ = el.fit_draw_model(gap[tune_mask], y_all[tune_mask])
     p_elo = el.probs_from_gap(gap, s_std, c_std)
@@ -215,12 +216,20 @@ def main():
     try:
         fx = pd.read_csv(args.fixtures, encoding="latin-1", on_bad_lines="skip")
         print(f"Fixtures file: {len(fx)} rows")
+        fx.columns = [str(c).replace("\ufeff", "").replace("ï»¿", "").strip() for c in fx.columns]
+        if "Div" not in fx.columns:
+            alt = [c for c in fx.columns if c.lower() in ("div", "league", "division", "comp")]
+            if alt:
+                fx = fx.rename(columns={alt[0]: "Div"})
+        print("  fixture columns:", list(fx.columns)[:10])
         fx = fx[fx["Div"].isin(LEAGUE_NAMES)].dropna(subset=["HomeTeam", "AwayTeam"]).copy()
         fx["date"] = pd.to_datetime(fx["Date"], dayfirst=True, errors="coerce")
         fx = fx.dropna(subset=["date"])
         print(f"  {len(fx)} fixtures in the top-5 leagues with a valid date; latest result is {as_of.date()}")
         if len(fx)==0: print("  WARNING: fixtures.csv has no top-5 rows. Columns:", list(pd.read_csv(args.fixtures, encoding="latin-1", on_bad_lines="skip", nrows=1).columns)[:12])
-        fx = fx[fx["date"] > as_of - pd.Timedelta(days=1)]
+        today = pd.Timestamp.now(tz="UTC").tz_localize(None).normalize()
+        fx = fx[fx["date"] >= max(today - pd.Timedelta(days=0), as_of - pd.Timedelta(days=1))]   # drop matches already played
+        print(f"  {len(fx)} of those are today or later")
         if len(fx):
             fx = fx[fx["date"] <= fx["date"].min() + pd.Timedelta(days=FIXTURE_DAYS)]
         fx = fx.sort_values(["date", "Time" if "Time" in fx.columns else "Div"]).reset_index(drop=True)
@@ -276,7 +285,7 @@ def main():
         meta=dict(asOf=as_of.strftime("%Y-%m-%d"), generated=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
                   matches=n, season=current_season, recentDays=RECENT_DAYS,
                   poisson=dict(halfLifeDays=best["hl"], ridge=best["ridge"], rho=best["rho"]),
-                  elo=dict(K=pm.K_STD, homeAdvantage=pm.HA_STD), fixturesTimezone="Europe/London"),
+                  elo=dict(K=K_GD, homeAdvantage=pm.HA_STD, goalDifference=True), fixturesTimezone="Europe/London"),
         leagues=[dict(code=c, name=v[0], country=v[1]) for c, v in LEAGUE_NAMES.items()
                  if c in set(df["league"])],
         fixtures=fixtures, results=results, tables=tables, teams=teams, models=models)
