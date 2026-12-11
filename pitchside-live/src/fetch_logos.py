@@ -3,6 +3,7 @@
     python src/fetch_logos.py              # downloads with kagglehub
     python src/fetch_logos.py --dir PATH   # use an already-downloaded folder (testing)
 
+Put any badge you saved yourself in extra_logos/ (file name = team name, e.g. "Man City.png"); those win over Kaggle.
 Writes site/logos/<team>.<ext> and site/logos.json ({team name: file}). Never fails the build:
 teams without a match keep their drawn shield badge, and the unmatched names are printed so
 an alias can be added to ALIASES below.
@@ -86,6 +87,10 @@ def main():
     print("Logo dataset at", path)
     files = collect(path)
     print(len(files), "logo images found")
+    extra_dir = os.path.join(ROOT, "extra_logos")      # your own files, used first
+    extra = collect(extra_dir) if os.path.isdir(extra_dir) else {}
+    if extra:
+        print(len(extra), "images in extra_logos/")
     with open(os.path.join(SITE, "site_data.json"), encoding="utf-8") as fh:
         teams = sorted(json.load(fh)["teams"])
     out_dir = os.path.join(SITE, "logos")
@@ -93,7 +98,7 @@ def main():
     os.makedirs(out_dir)
     mapping, missing = {}, []
     for t in teams:
-        src = match(t, files)
+        src = (match(t, extra) if extra else None) or match(t, files)
         if not src:
             missing.append(t)
             continue
